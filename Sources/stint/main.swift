@@ -12,6 +12,9 @@ usage:
   stint task [<task>]        change what the running timer says you work on
   stint status [--json]
 
+stint <command> --help   this text, never an action
+a task title that starts with "-" goes after "--": stint start -- -1 file left
+
 exit codes: 0 done, 1 usage, 2 refused (the message says why)
 """
 
@@ -54,7 +57,23 @@ func clock(_ seconds: Int) -> String { String(format: "%d:%02d", seconds / 60, s
 var args = Array(CommandLine.arguments.dropFirst())
 guard let verb = args.first else { fail(usage, code: 1) }
 args.removeFirst()
+// Help anywhere on the line wins: `stint start --help` must never start a timer called "--help".
+if args.contains("--help") || args.contains("-h") { print(usage); exit(0) }
 let files = StintFiles()
+
+/// What is left after the known options: the task text. An unknown option is a usage error, not part of the
+/// title. A title that starts with "-" can follow "--".
+func taskText() -> String? {
+    var words = args
+    if let dash = words.firstIndex(of: "--") {
+        let before = Array(words[..<dash])
+        if let bad = before.first(where: { $0.hasPrefix("-") }) { fail("unknown option: \(bad)\n\n" + usage, code: 1) }
+        words.remove(at: dash)
+    } else if let bad = words.first(where: { $0.hasPrefix("-") }) {
+        fail("unknown option: \(bad)\n\n" + usage, code: 1)
+    }
+    return words.isEmpty ? nil : words.joined(separator: " ")
+}
 
 func option(_ name: String) -> String? {
     guard let i = args.firstIndex(of: name) else { return nil }
@@ -81,14 +100,14 @@ do {
             until = d
         }
         let from = option("--from")
-        let task = args.isEmpty ? nil : args.joined(separator: " ")
+        let task = taskText()
         let s = try Command.start(task: task, focus: focus, breakMinutes: brk, until: until, from: from).apply(to: files)
         launchApp()
         print("started: \(s.task ?? "(no task)"), \(s.phase?.label ?? "") until \(s.ends.map { $0.formatted(date: .omitted, time: .shortened) } ?? "")")
     case "stop": try Command.stop.apply(to: files); print("stopped")
     case "pause": try Command.pause.apply(to: files); print("paused")
     case "resume": let s = try Command.resume.apply(to: files); print("\(s.phase?.label ?? "running"), \(clock(s.secondsLeft())) left")
-    case "task": try Command.task(args.isEmpty ? nil : args.joined(separator: " ")).apply(to: files); print("task changed")
+    case "task": try Command.task(taskText()).apply(to: files); print("task changed")
     case "status":
         // read only: never changes the file, works without the app
         var s = files.read()
