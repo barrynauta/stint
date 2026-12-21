@@ -38,10 +38,11 @@ stint start [<task>] [--focus <min>] [--break <min>] [--until <ISO time or HH:mm
 stint stop | pause | resume
 stint task [<task>]
 stint status [--json]
+stint <command> --help    prints the usage, never an action
 ```
 
 `--until 15:30` means today at 15:30 (tomorrow if that has passed). Exit codes: `0` done, `1` usage error,
-`2` refused (for example a second start); the reason is on standard error. `stint status --json` prints the
+An unknown option is a usage error (`1`), never part of the task title; a title that starts with `-` goes after `--`. `2` refused (for example a second start); the reason is on standard error. `stint status --json` prints the
 status object below and never changes anything.
 
 ## 3. Status file
