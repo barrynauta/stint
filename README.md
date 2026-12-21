@@ -1,0 +1,72 @@
+# Stint
+
+A small macOS menu bar timer for focus periods and breaks, that any app can drive. One timer at a time: a focus
+period, then a break, with a tomato in the menu bar that follows the clock and a small panel that stays on top of
+your windows without taking the keyboard away.
+
+Stint does not plan. The app that starts it says what you work on and for how long; Stint runs the clock, shows
+it and plays the sounds. [CONTRACT.md](CONTRACT.md) describes how an app does that: a `stint://` link, the
+`stint` command, and a status file to read.
+
+## Where it comes from
+
+Stint is the Pomodoro timer of [Focus Board](https://github.com/barrynauta/focus-board), taken out on
+21 Dec 2026 so that more than one app can use the same timer (Focus Board, and the new Quadrant focus app).
+The timer rules, the focus panel, the tomato and the settings moved here unchanged. Focus Board now starts and
+stops Stint through the contract and shows the running timer by reading the status file. The buttons that tick a
+task off or move it to the end of the day stayed in Focus Board, because they are about tasks, not about time.
+
+## What it does
+
+- **Menu bar:** the tomato and the time left. Click it for the timer, the settings and Quit.
+- **Panel:** opens when a timer starts and when a phase ends: the task, the time left, pause or resume (or start
+  the next phase) and stop. The dots count the focus periods you did today.
+- **Pomodoro cycle:** 25 minutes of focus, 5 minutes of break, a long break of 15 after four rounds (the gear
+  menu changes them; a caller can give its own lengths). After each phase the timer waits for you to start the
+  next one.
+- **Until a time:** a caller can start one focus period that ends at a set time (a planned block), with no break.
+- **Sounds:** *Hero* when a focus period ends (or the end time is reached), *Glass* when a break ends. Other
+  macOS sound names can go in `settings.json` (`focusEndSound`, `breakEndSound`).
+- **Restarts:** start and end times are stored, so quitting Stint or restarting the Mac does not lose the timer.
+
+The tomato follows the timer: determined, with a headband, while you focus; a blank look when paused; dozing
+during a break; cheering when a focus period is done; eyes wide when the break is over.
+
+<img src="docs/tomato.png" width="660" alt="The tomato's five moods: focusing, paused, on a break, focus period done, break over">
+
+## Use it from another app
+
+```sh
+open "stint://start?task=Write%20the%20decision%20note&focus=25&break=5&from=my-app"
+stint start Write the decision note --until 15:30
+stint status --json
+cat ~/Library/Application\ Support/Stint/status.json
+```
+
+A second start while a timer is active is refused. See [CONTRACT.md](CONTRACT.md) for every link, command and
+field.
+
+## Files
+
+`~/Library/Application Support/Stint/`: `status.json` (the contract), `settings.json` (lengths, the tomato on or
+off, sounds) and `.lock`. `STINT_HOME` moves the folder.
+
+## Build
+
+Needs macOS 14 or later and Swift 5.10 or later (Xcode or the command line tools).
+
+```sh
+swift test          # the timer rules, the status file and the links
+./make_app.sh       # builds Stint.app, signs it, installs it in ~/Applications and links ~/.local/bin/stint
+./make_app.sh --no-install   # only builds build/Stint.app
+```
+
+`make_app.sh` signs with the local certificate "Barry Local Code Signing" when it is in the keychain (or the one
+in `SIGN_IDENTITY`), as Focus Board does, and ad hoc otherwise. It registers the `stint://` scheme with macOS.
+
+The code: `Sources/StintCore` (timer rules, status file, links; shared by the app and the command),
+`Sources/StintApp` (menu bar, panel, tomato), `Sources/stint` (the command).
+
+## Licence
+
+MIT, see [LICENSE](LICENSE).
