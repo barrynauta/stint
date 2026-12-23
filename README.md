@@ -1,5 +1,7 @@
 # Stint
 
+[![License](https://img.shields.io/github/license/barrynauta/stint)](LICENSE) ![Platform](https://img.shields.io/badge/platform-macOS%2014%2B-lightgrey?logo=apple) ![Swift](https://img.shields.io/badge/Swift-5.10-F05138?logo=swift&logoColor=white)
+
 A small macOS menu bar timer for focus periods and breaks, that any app can drive. One timer at a time: a focus
 period, then a break, with a tomato in the menu bar that follows the clock and a small panel that stays on top of
 your windows without taking the keyboard away.
