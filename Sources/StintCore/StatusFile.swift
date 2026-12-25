@@ -13,6 +13,15 @@ public struct StintSettings: Codable, Equatable, Sendable {
     public var focusEndSound = "Hero"
     /// Played when a break ends.
     public var breakEndSound = "Glass"
+    /// Eye breaks (EyeRest): every `eyeEveryMinutes` of screen time, look away for `eyeSeconds`.
+    public var eyeBreaks = true
+    public var eyeEveryMinutes = 20
+    public var eyeSeconds = 20
+    /// No eye break while the camera or microphone is in use (a call); it shows when the call ends.
+    public var eyeSkipInCalls = true
+    /// Soft sounds when an eye break starts and ends.
+    public var eyeStartSound = "Tink"
+    public var eyeEndSound = "Pop"
 
     public init() {}
 
@@ -27,6 +36,12 @@ public struct StintSettings: Codable, Equatable, Sendable {
         tomato = try c.decodeIfPresent(Bool.self, forKey: .tomato) ?? d.tomato
         focusEndSound = try c.decodeIfPresent(String.self, forKey: .focusEndSound) ?? d.focusEndSound
         breakEndSound = try c.decodeIfPresent(String.self, forKey: .breakEndSound) ?? d.breakEndSound
+        eyeBreaks = try c.decodeIfPresent(Bool.self, forKey: .eyeBreaks) ?? d.eyeBreaks
+        eyeEveryMinutes = try c.decodeIfPresent(Int.self, forKey: .eyeEveryMinutes) ?? d.eyeEveryMinutes
+        eyeSeconds = try c.decodeIfPresent(Int.self, forKey: .eyeSeconds) ?? d.eyeSeconds
+        eyeSkipInCalls = try c.decodeIfPresent(Bool.self, forKey: .eyeSkipInCalls) ?? d.eyeSkipInCalls
+        eyeStartSound = try c.decodeIfPresent(String.self, forKey: .eyeStartSound) ?? d.eyeStartSound
+        eyeEndSound = try c.decodeIfPresent(String.self, forKey: .eyeEndSound) ?? d.eyeEndSound
     }
 }
 
