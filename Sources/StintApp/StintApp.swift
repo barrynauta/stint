@@ -85,6 +85,16 @@ struct StintMenu: View {
                     Picker("Long break", selection: Binding(get: { model.settings.longBreakMinutes }, set: { v in model.update { $0.longBreakMinutes = v } })) {
                         ForEach([10, 15, 20, 30], id: \.self) { Text("\($0) minutes").tag($0) }
                     }
+                    Divider()
+                    Toggle("Eye breaks", isOn: Binding(get: { model.settings.eyeBreaks }, set: { v in model.update { $0.eyeBreaks = v } }))
+                    Picker("Look away every", selection: Binding(get: { model.settings.eyeEveryMinutes }, set: { v in model.update { $0.eyeEveryMinutes = v } })) {
+                        ForEach([15, 20, 30, 45, 60], id: \.self) { Text("\($0) minutes").tag($0) }
+                    }
+                    Picker("For", selection: Binding(get: { model.settings.eyeSeconds }, set: { v in model.update { $0.eyeSeconds = v } })) {
+                        ForEach([20, 30, 60], id: \.self) { Text("\($0) seconds").tag($0) }
+                    }
+                    Toggle("Not during calls", isOn: Binding(get: { model.settings.eyeSkipInCalls }, set: { v in model.update { $0.eyeSkipInCalls = v } }))
+                    Divider()
                     Toggle("Tomato in the panel", isOn: Binding(get: { model.settings.tomato }, set: { v in model.update { $0.tomato = v } }))
                     if model.status.isActive { Button("Show the timer panel") { FocusPanel.shared.show() } }
                     Button("Open the status folder") {
