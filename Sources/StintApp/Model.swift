@@ -13,6 +13,8 @@ final class StintModel: ObservableObject {
     @Published private(set) var status = Status()
     @Published private(set) var settings = StintSettings()
     @Published private(set) var now = Date()
+    /// The eye breaks (EyeRest in StintCore), counted on the same one-second tick as the timer.
+    @Published private(set) var eyes = EyeRest()
     private var ticker: Timer?
     private var icons: [Tomato.Mood: NSImage] = [:]
 
@@ -26,6 +28,7 @@ final class StintModel: ObservableObject {
 
     func tick() {
         now = Date()
+        tickEyes()
         let old = status
         var fresh = files.read()
         if fresh.state == .running, let ends = fresh.ends, now >= ends {
@@ -46,6 +49,25 @@ final class StintModel: ObservableObject {
         }
         if !old.isActive && new.isActive { FocusPanel.shared.show() }
         if !new.isActive { FocusPanel.shared.hide() }
+    }
+
+    private func tickEyes() {
+        let onBreak = status.state == .running && status.phase != .focus
+        switch eyes.tick(now: now, idle: Sensors.idleSeconds(), inCall: Sensors.inCall(), onBreak: onBreak, settings: settings) {
+        case .show:
+            NSSound(named: settings.eyeStartSound)?.play()
+            EyePanel.shared.show()
+        case .end:
+            if settings.eyeBreaks { NSSound(named: settings.eyeEndSound)?.play() }
+            EyePanel.shared.hide()
+        case .none:
+            break
+        }
+    }
+
+    func skipEyeBreak() {
+        eyes.rest()
+        EyePanel.shared.hide()
     }
 
     func run(_ command: Command) {

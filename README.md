@@ -29,6 +29,12 @@ task off or move it to the end of the day stayed in Focus Board, because they ar
 - **Until a time:** a caller can start one focus period that ends at a set time (a planned block), with no break.
 - **Sounds:** *Hero* when a focus period ends (or the end time is reached), *Glass* when a break ends. Other
   macOS sound names can go in `settings.json` (`focusEndSound`, `breakEndSound`).
+- **Eye breaks:** every 20 minutes of screen time, a small panel at the top of the screen says *Look away* for
+  20 seconds, with a soft *Tink* at the start and *Pop* at the end, and closes by itself (or press Skip). They run
+  whenever you use the Mac, with or without a timer. Five minutes without keyboard or mouse, a Stint break, or the
+  Mac asleep count as rest. While a camera or microphone is in use (a call) the eye break waits and shows when the
+  call ends. The gear menu switches them off, changes both lengths and the call rule. Switched off, nothing is
+  counted or checked. No permission is needed: Stint only asks whether a device is in use.
 - **Restarts:** start and end times are stored, so quitting Stint or restarting the Mac does not lose the timer.
 
 The tomato follows the timer: determined, with a headband, while you focus; a blank look when paused; dozing
@@ -51,7 +57,7 @@ field.
 ## Files
 
 `~/Library/Application Support/Stint/`: `status.json` (the contract), `settings.json` (lengths, the tomato on or
-off, sounds) and `.lock`. `STINT_HOME` moves the folder.
+off, sounds, the eye breaks: `eyeBreaks`, `eyeEveryMinutes`, `eyeSeconds`, `eyeSkipInCalls`, `eyeStartSound`, `eyeEndSound`) and `.lock`. `STINT_HOME` moves the folder.
 
 ## Build
 

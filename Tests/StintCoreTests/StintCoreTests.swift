@@ -245,3 +245,106 @@ final class LinkTests: XCTestCase {
         XCTAssertThrowsError(try Command(url: URL(string: "https://start")!))
     }
 }
+
+final class EyeRestTests: XCTestCase {
+    let t0 = Date(timeIntervalSince1970: 1_800_000_000)
+    let settings = StintSettings()
+
+    /// Ticks once a second for `seconds`, starting at `from`; returns the events that were not .none.
+    private func run(_ e: inout EyeRest, from: Date, seconds: Int, idle: TimeInterval = 0, inCall: Bool = false,
+                     onBreak: Bool = false, settings: StintSettings? = nil) -> [(Int, EyeRest.Event)] {
+        var out: [(Int, EyeRest.Event)] = []
+        for i in 0...seconds {
+            let ev = e.tick(now: from.addingTimeInterval(Double(i)), idle: idle, inCall: inCall, onBreak: onBreak,
+                            settings: settings ?? self.settings)
+            if ev != .none { out.append((i, ev)) }
+        }
+        return out
+    }
+
+    func testShowsAfterTwentyMinutesAndEndsAfterTwentySeconds() {
+        var e = EyeRest()
+        let events = run(&e, from: t0, seconds: 20 * 60 + 20)
+        XCTAssertEqual(events.map(\.1), [.show, .end])
+        XCTAssertEqual(events[0].0, 20 * 60)
+        XCTAssertEqual(events[1].0, 20 * 60 + 20)
+        XCTAssertFalse(e.showing)
+        XCTAssertEqual(e.used, 0)
+    }
+
+    func testBeingAwayFiveMinutesStartsTheCountAgain() {
+        var e = EyeRest()
+        _ = run(&e, from: t0, seconds: 15 * 60)
+        _ = e.tick(now: t0.addingTimeInterval(15 * 60 + 1), idle: EyeRest.awayAfter, inCall: false, onBreak: false, settings: settings)
+        XCTAssertEqual(e.used, 0)
+    }
+
+    func testSleepIsNotScreenTime() {
+        var e = EyeRest()
+        _ = run(&e, from: t0, seconds: 15 * 60)
+        // the Mac slept for an hour; on wake the mouse moves at once
+        _ = e.tick(now: t0.addingTimeInterval(75 * 60), idle: 0, inCall: false, onBreak: false, settings: settings)
+        XCTAssertEqual(e.used, 0)
+    }
+
+    func testAStintBreakCountsAsRest() {
+        var e = EyeRest()
+        _ = run(&e, from: t0, seconds: 15 * 60)
+        XCTAssertEqual(run(&e, from: t0.addingTimeInterval(15 * 60 + 1), seconds: 10, onBreak: true).count, 0)
+        XCTAssertEqual(e.used, 0)
+    }
+
+    func testWaitsDuringACallAndShowsWhenItEnds() {
+        var e = EyeRest()
+        XCTAssertTrue(run(&e, from: t0, seconds: 25 * 60, inCall: true).isEmpty)
+        let after = run(&e, from: t0.addingTimeInterval(25 * 60 + 1), seconds: 1)
+        XCTAssertEqual(after.first?.1, .show)
+        XCTAssertEqual(after.first?.0, 0)
+    }
+
+    func testCallsAreIgnoredWhenTheSettingIsOff() {
+        var s = StintSettings()
+        s.eyeSkipInCalls = false
+        var e = EyeRest()
+        XCTAssertEqual(run(&e, from: t0, seconds: 20 * 60, inCall: true, settings: s).first?.1, .show)
+    }
+
+    func testTheCallCheckOnlyRunsWhenABreakIsDue() {
+        var e = EyeRest()
+        var asked = 0
+        func call() -> Bool { asked += 1; return false }
+        for i in 0..<(10 * 60) {
+            _ = e.tick(now: t0.addingTimeInterval(Double(i)), idle: 0, inCall: call(), onBreak: false, settings: settings)
+        }
+        XCTAssertEqual(asked, 0)
+    }
+
+    func testSwitchedOffNothingCountsAndAShowingBreakEnds() {
+        var e = EyeRest()
+        _ = run(&e, from: t0, seconds: 20 * 60)
+        XCTAssertTrue(e.showing)
+        var off = StintSettings()
+        off.eyeBreaks = false
+        XCTAssertEqual(e.tick(now: t0.addingTimeInterval(20 * 60 + 1), idle: 0, inCall: false, onBreak: false, settings: off), .end)
+        XCTAssertTrue(run(&e, from: t0.addingTimeInterval(20 * 60 + 2), seconds: 60 * 60, settings: off).isEmpty)
+        XCTAssertEqual(e.used, 0)
+    }
+
+    func testSkipStartsTheCountAgain() {
+        var e = EyeRest()
+        _ = run(&e, from: t0, seconds: 20 * 60)
+        e.rest()
+        XCTAssertFalse(e.showing)
+        XCTAssertEqual(e.used, 0)
+    }
+
+    func testOldSettingsFilesGetEyeBreakDefaults() throws {
+        let old = #"{"workMinutes": 50, "tomato": false}"#.data(using: .utf8)!
+        let s = try JSONDecoder().decode(StintSettings.self, from: old)
+        XCTAssertEqual(s.workMinutes, 50)
+        XCTAssertTrue(s.eyeBreaks)
+        XCTAssertEqual(s.eyeEveryMinutes, 20)
+        XCTAssertEqual(s.eyeSeconds, 20)
+        XCTAssertTrue(s.eyeSkipInCalls)
+    }
+}
