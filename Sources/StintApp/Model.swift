@@ -84,8 +84,10 @@ final class StintModel: ObservableObject {
     func update(_ change: (inout StintSettings) -> Void) {
         var s = settings
         change(&s)
+        let old = settings.dailyCap
         settings = s
         try? files.writeSettings(s)
+        if old != s.dailyCap { try? files.update { $0.dailyCap = s.dailyCap > 0 ? s.dailyCap : nil } }   // readers see the new cap at once
     }
 
     /// The tomato as a menu bar picture, one per face.

@@ -68,6 +68,10 @@ public struct Status: Codable, Equatable, Sendable {
     /// Focus periods finished today (the day in `day`, yyyy-MM-dd, local time).
     public var doneToday = 0
     public var day: String?
+    /// Focus periods finished per day, the last `daysKept` days that had any, today included.
+    public var days: [String: Int]?
+    /// The daily cap from Stint's settings, for readers of the file. No field: no cap.
+    public var dailyCap: Int?
     /// The last time the file was written.
     public var updated: Date?
     /// The last command that was refused, and when (for stint:// callers, who get no answer).
@@ -107,6 +111,8 @@ public struct Status: Codable, Equatable, Sendable {
         round = try c.decodeIfPresent(Int.self, forKey: .round) ?? 0
         doneToday = try c.decodeIfPresent(Int.self, forKey: .doneToday) ?? 0
         day = try c.decodeIfPresent(String.self, forKey: .day)
+        days = (try? c.decodeIfPresent([String: Int].self, forKey: .days)) ?? nil
+        dailyCap = (try? c.decodeIfPresent(Int.self, forKey: .dailyCap)) ?? nil
         updated = try c.decodeIfPresent(Date.self, forKey: .updated)
         lastError = try c.decodeIfPresent(String.self, forKey: .lastError)
         lastErrorAt = try c.decodeIfPresent(Date.self, forKey: .lastErrorAt)
@@ -129,10 +135,7 @@ extension Status {
         if let f = focus, f < 1 { throw StintError.badRequest("focus must be at least 1 minute") }
         if let b = breakMinutes, b < 1 { throw StintError.badRequest("break must be at least 1 minute") }
         if let u = until, u <= now { throw StintError.badRequest("until is in the past") }
-        let keep = (doneToday: doneToday, day: day)
-        self = Status()
-        doneToday = keep.doneToday
-        day = keep.day
+        clear()
         self.task = task
         self.from = from
         self.until = until
@@ -152,10 +155,31 @@ extension Status {
     }
 
     public mutating func stop() {
-        let keep = (doneToday: doneToday, day: day)
-        self = Status()
-        doneToday = keep.doneToday
-        day = keep.day
+        clear()
+    }
+
+    /// No timer; what was counted stays.
+    private mutating func clear() {
+        var s = Status()
+        s.doneToday = doneToday
+        s.day = day
+        s.days = days
+        s.dailyCap = dailyCap
+        self = s
+    }
+
+    static let daysKept = 30
+
+    /// One more focus period finished, on the day of `now`.
+    private mutating func countFocus(now: Date) {
+        let today = Self.dayString(now)
+        var all = days ?? [:]
+        if let day, doneToday > 0 { all[day] = doneToday }   // also a file from before `days` existed
+        if day != today { day = today; doneToday = 0 }
+        doneToday += 1
+        all[today] = doneToday
+        for old in all.keys.sorted().dropLast(Self.daysKept) { all[old] = nil }
+        days = all
     }
 
     public mutating func pause(now: Date = Date()) throws {
@@ -200,14 +224,13 @@ extension Status {
         self.ends = nil
         if until != nil {
             state = .finished
+            countFocus(now: ends)
             return .timeUp
         }
         state = .waiting
         if phase == .focus {
             round += 1
-            let today = Self.dayString(now)
-            if day != today { day = today; doneToday = 0 }
-            doneToday += 1
+            countFocus(now: ends)
             return .focusDone
         }
         return .breakDone
@@ -215,6 +238,9 @@ extension Status {
 
     /// Focus periods finished on the day of `now`.
     public func done(on now: Date = Date()) -> Int { day == Self.dayString(now) ? doneToday : 0 }
+
+    /// The daily cap is reached on the day of `now`. A sign to stop, never a lock: a start still works.
+    public func isDoneForToday(at now: Date = Date()) -> Bool { dailyCap.map { $0 > 0 && done(on: now) >= $0 } ?? false }
 
     private mutating func begin(_ p: Phase, now: Date) {
         phase = p
