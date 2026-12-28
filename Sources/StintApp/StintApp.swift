@@ -85,6 +85,10 @@ struct StintMenu: View {
                     Picker("Long break", selection: Binding(get: { model.settings.longBreakMinutes }, set: { v in model.update { $0.longBreakMinutes = v } })) {
                         ForEach([10, 15, 20, 30], id: \.self) { Text("\($0) minutes").tag($0) }
                     }
+                    Picker("Done for today after", selection: Binding(get: { model.settings.dailyCap }, set: { v in model.update { $0.dailyCap = v } })) {
+                        Text("No cap").tag(0)
+                        ForEach([2, 3, 4, 5, 6, 8, 10, 12], id: \.self) { Text("\($0) focus periods").tag($0) }
+                    }
                     Divider()
                     Toggle("Eye breaks", isOn: Binding(get: { model.settings.eyeBreaks }, set: { v in model.update { $0.eyeBreaks = v } }))
                     Picker("Look away every", selection: Binding(get: { model.settings.eyeEveryMinutes }, set: { v in model.update { $0.eyeEveryMinutes = v } })) {
