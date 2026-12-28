@@ -10,6 +10,9 @@ Stint does not plan. The app that starts it says what you work on and for how lo
 it and plays the sounds. [CONTRACT.md](CONTRACT.md) describes how an app does that: a `stint://` link, the
 `stint` command, and a status file to read.
 
+The repository also holds [Marble Jar](#marble-jar), a small separate app that shows the focus periods you finished
+as marbles in a jar.
+
 ## Where it comes from
 
 Stint is the Pomodoro timer of [Focus Board](https://github.com/barrynauta/focus-board), taken out on
@@ -26,7 +29,7 @@ task off or move it to the end of the day stayed in Focus Board, because they ar
 - **Pomodoro cycle:** 25 minutes of focus, 5 minutes of break, a long break of 15 after four rounds (the gear
   menu changes them; a caller can give its own lengths). After each phase the timer waits for you to start the
   next one.
-- **Until a time:** a caller can start one focus period that ends at a set time (a planned block), with no break.
+- **Until a time:** a caller can start one focus period that ends at a set time (a planned block), with no break. When it reaches its end it counts as one focus period.
 - **Sounds:** *Hero* when a focus period ends (or the end time is reached), *Glass* when a break ends. Other
   macOS sound names can go in `settings.json` (`focusEndSound`, `breakEndSound`).
 - **Done for today:** after 6 focus periods the panel says *Done for today* (the gear menu changes the number or
@@ -59,8 +62,9 @@ field.
 ## Marble Jar
 
 A second, separate app in this repository: a jar in the menu bar that gets one marble for every focus period you
-finish. When the jar is full it says *Done for today*. Under it are the last seven days. It has no timer and no
-data of its own; it only reads Stint's status file.
+finish. At the daily cap, set in Stint, it says *Done for today*. Under it are the last seven days. It has no timer;
+it only reads Stint's status file, and never changes it. Without Stint the jar stays empty. A focus period that you
+stop early gives no marble.
 
 <img src="docs/marble-jar.png" width="560" alt="Marble Jar after three of six focus periods, and full after six">
 
@@ -85,13 +89,14 @@ off, sounds, the eye breaks: `eyeBreaks`, `eyeEveryMinutes`, `eyeSeconds`, `eyeS
 Needs macOS 14 or later and Swift 5.10 or later (Xcode or the command line tools).
 
 ```sh
-swift test          # the timer rules, the status file and the links
+swift test          # the timer rules, the status file, the links and the jar
 ./make_app.sh       # builds Stint.app, signs it, installs it in ~/Applications and links ~/.local/bin/stint
 ./make_app.sh --no-install   # only builds build/Stint.app
 ```
 
 `make_app.sh` signs with the local certificate "Barry Local Code Signing" when it is in the keychain (or the one
-in `SIGN_IDENTITY`), as Focus Board does, and ad hoc otherwise. It registers the `stint://` scheme with macOS.
+in `SIGN_IDENTITY`), as Focus Board does, and ad hoc otherwise; `make_jar.sh` does the same. `make_app.sh` registers
+the `stint://` scheme with macOS.
 
 The code: `Sources/StintCore` (timer rules, status file, links; shared by the app and the command),
 `Sources/StintApp` (menu bar, panel, tomato), `Sources/stint` (the command), `Sources/MarbleJar` (the jar).
