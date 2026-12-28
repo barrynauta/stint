@@ -68,6 +68,8 @@ an exclusive lock on `.lock` in the same folder, so the app and the command neve
   "round" : 0,
   "doneToday" : 3,
   "day" : "2026-12-21",
+  "days" : { "2026-12-20" : 6, "2026-12-21" : 3 },
+  "dailyCap" : 6,
   "updated" : "2026-12-21T09:00:00Z"
 }
 ```
@@ -86,6 +88,8 @@ an exclusive lock on `.lock` in the same folder, so the app and the command neve
 | `focusMinutes`, `shortBreakMinutes`, `longBreakMinutes`, `longBreakEvery` | The lengths of this run. |
 | `round` | Focus periods finished in this run. |
 | `doneToday`, `day` | Focus periods finished on `day` (local date). Count them as 0 when `day` is not today. |
+| `days` | Focus periods finished per local date, today included, for the last 30 days that had any. A day that is not there had none. |
+| `dailyCap` | The cap the user set in Stint (default 6). When `doneToday` reaches it, the day is done. A sign, never a lock: a start still works. Left out when there is no cap. |
 | `updated` | When the file was last written. |
 | `lastError`, `lastErrorAt` | The last refused command and when. |
 
@@ -94,4 +98,6 @@ carries on where the clock is: a phase that ran out while Stint was closed is en
 
 ## Versions
 
-- **1** (21 Dec 2026): first version, the timer taken out of Focus Board.
+- **1** (21 Dec 2026): first version, the timer taken out of Focus Board. Added on 28 Dec 2026, without a new
+  version because no reader breaks: `days` and `dailyCap`, and a timer started with `until` that reaches its end
+  counts in `doneToday`, as every other focus period does.

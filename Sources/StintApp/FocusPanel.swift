@@ -68,13 +68,13 @@ struct FocusView: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
                 Circle().fill(tint).frame(width: 8, height: 8)
-                Text(waiting ? (s.phase == .focus ? "Focus done, take a break" : "Break over") : (s.phase?.label ?? "Focus"))
+                Text(waiting ? (s.phase == .focus ? (s.isDoneForToday(at: model.now) ? "Done for today" : "Focus done, take a break") : "Break over") : (s.phase?.label ?? "Focus"))
                     .font(.caption.weight(.semibold)).foregroundStyle(.secondary)
                 Spacer()
                 let done = s.done(on: model.now)
                 Text(String(repeating: "●", count: min(done, 12)))
                     .font(.system(size: 8)).foregroundStyle(tint.opacity(0.8))
-                    .help("\(done) focus periods today")
+                    .help(s.dailyCap.map { "\(done) of \($0) focus periods today" } ?? "\(done) focus periods today")
             }
             Text(s.task ?? "Focus").font(.headline).lineLimit(2).fixedSize(horizontal: false, vertical: true)
             if let until = s.until {

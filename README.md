@@ -29,6 +29,8 @@ task off or move it to the end of the day stayed in Focus Board, because they ar
 - **Until a time:** a caller can start one focus period that ends at a set time (a planned block), with no break.
 - **Sounds:** *Hero* when a focus period ends (or the end time is reached), *Glass* when a break ends. Other
   macOS sound names can go in `settings.json` (`focusEndSound`, `breakEndSound`).
+- **Done for today:** after 6 focus periods the panel says *Done for today* (the gear menu changes the number or
+  switches it off). It is a sign, not a lock: you can still start another one.
 - **Eye breaks:** every 20 minutes of screen time, a small panel at the top of the screen says *Look away* for
   20 seconds, with a soft *Tink* at the start and *Pop* at the end, and closes by itself (or press Skip). They run
   whenever you use the Mac, with or without a timer. Five minutes without keyboard or mouse, a Stint break, or the
@@ -54,9 +56,28 @@ cat ~/Library/Application\ Support/Stint/status.json
 A second start while a timer is active is refused. See [CONTRACT.md](CONTRACT.md) for every link, command and
 field.
 
+## Marble Jar
+
+A second, separate app in this repository: a jar in the menu bar that gets one marble for every focus period you
+finish. When the jar is full it says *Done for today*. Under it are the last seven days. It has no timer and no
+data of its own; it only reads Stint's status file.
+
+<img src="docs/marble-jar.png" width="560" alt="Marble Jar after three of six focus periods, and full after six">
+
+```sh
+./make_jar.sh       # builds Marble Jar.app and installs it in ~/Applications
+```
+
+**Your own pictures.** *Pictures* in the jar's menu takes a picture of an empty jar and one or more marbles (PNG,
+JPEG, HEIC, WebP or TIFF); two sliders fit the pile to the jar. A plain background is cut away, and a marble
+without transparency is cut to a circle. The pictures are copied to `~/Library/Application Support/Marble Jar/`
+(`jar.png`, `marble-01.png` and so on, `look.json` for the fit); files put there by hand work too. What works best:
+the jar straight from the front, empty, with a closed outline, and everything on plain white or with real
+transparency.
+
 ## Files
 
-`~/Library/Application Support/Stint/`: `status.json` (the contract), `settings.json` (lengths, the tomato on or
+`~/Library/Application Support/Stint/`: `status.json` (the contract), `settings.json` (lengths, `dailyCap`, the tomato on or
 off, sounds, the eye breaks: `eyeBreaks`, `eyeEveryMinutes`, `eyeSeconds`, `eyeSkipInCalls`, `eyeStartSound`, `eyeEndSound`) and `.lock`. `STINT_HOME` moves the folder.
 
 ## Build
@@ -73,7 +94,7 @@ swift test          # the timer rules, the status file and the links
 in `SIGN_IDENTITY`), as Focus Board does, and ad hoc otherwise. It registers the `stint://` scheme with macOS.
 
 The code: `Sources/StintCore` (timer rules, status file, links; shared by the app and the command),
-`Sources/StintApp` (menu bar, panel, tomato), `Sources/stint` (the command).
+`Sources/StintApp` (menu bar, panel, tomato), `Sources/stint` (the command), `Sources/MarbleJar` (the jar).
 
 ## Licence
 

@@ -7,6 +7,8 @@ public struct StintSettings: Codable, Equatable, Sendable {
     public var shortBreakMinutes = 5
     public var longBreakMinutes = 15
     public var longBreakEvery = 4
+    /// After this many focus periods Stint says "Done for today". 0: no cap.
+    public var dailyCap = 6
     /// The tomato in the timer panel.
     public var tomato = true
     /// Played when a focus period ends, and when a timer with an end time reaches it.
@@ -33,6 +35,7 @@ public struct StintSettings: Codable, Equatable, Sendable {
         shortBreakMinutes = try c.decodeIfPresent(Int.self, forKey: .shortBreakMinutes) ?? d.shortBreakMinutes
         longBreakMinutes = try c.decodeIfPresent(Int.self, forKey: .longBreakMinutes) ?? d.longBreakMinutes
         longBreakEvery = try c.decodeIfPresent(Int.self, forKey: .longBreakEvery) ?? d.longBreakEvery
+        dailyCap = max(0, try c.decodeIfPresent(Int.self, forKey: .dailyCap) ?? d.dailyCap)
         tomato = try c.decodeIfPresent(Bool.self, forKey: .tomato) ?? d.tomato
         focusEndSound = try c.decodeIfPresent(String.self, forKey: .focusEndSound) ?? d.focusEndSound
         breakEndSound = try c.decodeIfPresent(String.self, forKey: .breakEndSound) ?? d.breakEndSound
@@ -104,6 +107,8 @@ public struct StintFiles: Sendable {
         try ensureFolder()
         var s = s
         s.version = contractVersion
+        let cap = readSettings().dailyCap
+        s.dailyCap = cap > 0 ? cap : nil
         s.updated = now
         try Self.encoder.encode(s).write(to: status, options: .atomic)
     }

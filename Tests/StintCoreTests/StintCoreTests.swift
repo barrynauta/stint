@@ -348,3 +348,99 @@ final class EyeRestTests: XCTestCase {
         XCTAssertTrue(s.eyeSkipInCalls)
     }
 }
+
+final class DaysAndJarTests: XCTestCase {
+    let t0 = Date(timeIntervalSince1970: 1_800_000_000)
+    let day: TimeInterval = 86_400
+
+    private func finish(_ s: inout Status, at start: Date) throws {
+        try s.start(task: nil, focus: 25, settings: StintSettings(), now: start)
+        _ = s.advance(now: s.ends!)
+        s.stop()
+    }
+
+    func testDaysAreKeptOverStartStopAndMidnight() throws {
+        var s = Status()
+        try finish(&s, at: t0)
+        try finish(&s, at: t0.addingTimeInterval(3600))
+        try finish(&s, at: t0.addingTimeInterval(day))
+        XCTAssertEqual(s.doneToday, 1)
+        XCTAssertEqual(s.days, [Status.dayString(t0): 2, Status.dayString(t0.addingTimeInterval(day)): 1])
+    }
+
+    func testAFileFromBeforeDaysKeepsItsCount() throws {
+        var s = Status()
+        s.day = Status.dayString(t0); s.doneToday = 4
+        try finish(&s, at: t0.addingTimeInterval(day))
+        XCTAssertEqual(s.days?[Status.dayString(t0)], 4)
+    }
+
+    func testOnlyThirtyDaysAreKept() throws {
+        var s = Status()
+        for n in 0..<40 { try finish(&s, at: t0.addingTimeInterval(Double(n) * day)) }
+        XCTAssertEqual(s.days?.count, 30)
+        XCTAssertNil(s.days?[Status.dayString(t0)])
+        XCTAssertNotNil(s.days?[Status.dayString(t0.addingTimeInterval(39 * day))])
+    }
+
+    func testAPlannedBlockCountsOnceAndAStoppedOneDoesNot() throws {
+        var s = Status()
+        try s.start(task: "Block", until: t0.addingTimeInterval(1800), settings: StintSettings(), now: t0)
+        XCTAssertEqual(s.advance(now: t0.addingTimeInterval(1800)), .timeUp)
+        XCTAssertNil(s.advance(now: t0.addingTimeInterval(1801)))
+        XCTAssertEqual(s.done(on: t0), 1)
+        try s.start(task: "Block", until: t0.addingTimeInterval(7200), settings: StintSettings(), now: t0.addingTimeInterval(3600))
+        s.stop()
+        XCTAssertEqual(s.done(on: t0), 1)
+    }
+
+    func testAPeriodThatEndedWhileTheMacSleptCountsOnItsOwnDay() throws {
+        var s = Status()
+        try s.start(task: nil, settings: StintSettings(), now: t0)
+        _ = s.advance(now: t0.addingTimeInterval(day))
+        XCTAssertEqual(s.done(on: t0), 1)
+        XCTAssertEqual(s.done(on: t0.addingTimeInterval(day)), 0)
+    }
+
+    func testTheCapIsInTheFileAndIsNoLock() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("stint-test-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let files = StintFiles(folder: folder)
+        var settings = StintSettings(); settings.dailyCap = 1
+        try files.writeSettings(settings)
+        try Command.start(task: nil, focus: 25, breakMinutes: nil, until: nil, from: nil).apply(to: files, now: t0)
+        XCTAssertEqual(files.read().dailyCap, 1)
+        XCTAssertFalse(files.read().isDoneForToday(at: t0))
+        try Command.stop.apply(to: files, now: t0.addingTimeInterval(1500))
+        XCTAssertTrue(files.read().isDoneForToday(at: t0))
+        XCTAssertNoThrow(try Command.start(task: nil, focus: 25, breakMinutes: nil, until: nil, from: nil).apply(to: files, now: t0.addingTimeInterval(1600)))
+        settings.dailyCap = 0
+        try files.writeSettings(settings)
+        try Command.stop.apply(to: files, now: t0.addingTimeInterval(1700))
+        XCTAssertNil(files.read().dailyCap)
+    }
+
+    func testTheJarShowsTodayAndTheWeek() {
+        var s = Status()
+        s.day = Status.dayString(t0); s.doneToday = 6; s.dailyCap = 6
+        s.days = [Status.dayString(t0.addingTimeInterval(-day)): 2, Status.dayString(t0.addingTimeInterval(-9 * day)): 5]
+        let jar = Jar(s, now: t0)
+        XCTAssertEqual(jar.marbles, 6)
+        XCTAssertTrue(jar.isFull)
+        XCTAssertEqual(jar.week.map(\.count), [0, 0, 0, 0, 0, 2, 6])
+        let tomorrow = Jar(s, now: t0.addingTimeInterval(day))
+        XCTAssertEqual(tomorrow.marbles, 0)
+        XCTAssertEqual(tomorrow.week.map(\.count), [0, 0, 0, 0, 2, 6, 0])
+        XCTAssertFalse(Jar(Status(), now: t0).isFull)
+    }
+
+    func testMarblesLieNextToEachOther() {
+        let p = Jar.places(14)
+        XCTAssertEqual(p.count, 14)
+        for i in p.indices { for j in p.indices where j > i {
+            XCTAssertGreaterThan(hypot(p[i].x - p[j].x, p[i].y - p[j].y), 0.99)
+        } }
+        XCTAssertTrue(p.allSatisfy { $0.x >= 0.5 && $0.x <= 3.5 })
+        XCTAssertEqual(Jar.places(0).count, 0)
+    }
+}
