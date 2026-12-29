@@ -79,6 +79,14 @@ without transparency is cut to a circle. The pictures are copied to `~/Library/A
 the jar straight from the front, empty, with a closed outline, and everything on plain white or with real
 transparency.
 
+The picture above shows the glass look in [`looks/glass`](looks/glass) (pictures made with Gemini, the jar made
+see-through afterwards). Without pictures the app draws a simple jar itself. To use the glass look:
+
+```sh
+mkdir -p ~/Library/Application\ Support/Marble\ Jar
+cp looks/glass/* ~/Library/Application\ Support/Marble\ Jar/
+```
+
 ## Files
 
 `~/Library/Application Support/Stint/`: `status.json` (the contract), `settings.json` (lengths, `dailyCap`, the tomato on or
